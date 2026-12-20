@@ -1,0 +1,173 @@
+/* Theme colours are registered so they transition smoothly when the weather changes. */
+@property --bg     { syntax: '<color>'; inherits: true; initial-value: #0F1220; }
+@property --bg2    { syntax: '<color>'; inherits: true; initial-value: #1A2040; }
+@property --text   { syntax: '<color>'; inherits: true; initial-value: #C9CEE6; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #8EA2FF; }
+
+:root {
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  --ease: cubic-bezier(.22, .8, .2, 1);
+}
+
+/* Weather themes (class set by theme.js). Default = dark fallback. */
+body, body.theme-clear-night { --bg: #0F1220; --bg2: #1A2040; --text: #C9CEE6; --accent: #8EA2FF; }
+body.theme-clear-day   { --bg: #F4F4F9; --bg2: #D9E4F5; --text: #2B2D42; --accent: #3D5A80; }
+body.theme-overcast    { --bg: #D9DCE1; --bg2: #BAC3CF; --text: #2F3540; --accent: #4F6D8A; }
+body.theme-moody-storm { --bg: #1A1A1D; --bg2: #262B36; --text: #8B8E96; --accent: #6C8EBF; }
+/* Break state tints the accent green (must stay after the themes). */
+body[data-state=break] { --accent: #7FC8A9; }
+
+/* Derived on body so they follow the active theme's --text. */
+body {
+  --line:  color-mix(in srgb, var(--text) 18%, transparent);
+  --glass: color-mix(in srgb, var(--text) 7%, transparent);
+  --edge:  color-mix(in srgb, var(--text) 14%, transparent);
+
+  margin: 0; min-height: 100vh; overflow: hidden;
+  display: grid; place-items: center;
+  font-family: var(--font-ui); color: var(--text);
+  background: radial-gradient(ellipse at 50% 0%, var(--bg2), var(--bg) 75%) fixed;
+  transition: --bg 1.4s, --bg2 1.4s, --text 1.4s, --accent 1.4s;
+}
+* { box-sizing: border-box; }
+
+/* ---------- Weather scene (built by scene.js) ---------- */
+#scene {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  --cloud: rgba(255,255,255,.6);
+  transition: opacity 2s, transform 6s var(--ease);
+}
+#scene[data-tone=dark] { --cloud: rgba(140,150,185,.17); }
+#scene > * { position: absolute; }
+/* While focusing, the sky recedes and slowly zooms so the timer owns the screen. */
+body[data-state=focus] #scene, body[data-state=break] #scene { opacity: .7; transform: scale(1.05); }
+
+.star { width: var(--s); height: var(--s); border-radius: 50%; background: #fff;
+        animation: twinkle var(--d) ease-in-out var(--delay) infinite alternate; }
+@keyframes twinkle { from { opacity: .1; } to { opacity: .9; } }
+
+.moon { top: 14%; left: 16%; width: 110px; aspect-ratio: 1; border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #fff, #e3e7f7 55%, #aeb6d8);
+        box-shadow: inset -16px -6px 0 -2px rgba(130,140,185,.45), 0 0 90px 24px rgba(190,200,255,.22); }
+
+.sun { top: 12%; right: 22%; width: 150px; aspect-ratio: 1; border-radius: 50%;
+       background: radial-gradient(circle, #FFF6D0 0%, #FFD27A 42%, rgba(255,210,122,0) 70%);
+       animation: glow 6s ease-in-out infinite alternate; }
+@keyframes glow { to { transform: scale(1.18); opacity: .85; } }
+
+.cloud { left: 0; width: var(--w); height: calc(var(--w) * .26); border-radius: 999px;
+         background: var(--cloud); filter: blur(7px);
+         animation: drift var(--d) linear var(--delay) infinite; }
+.cloud::before, .cloud::after { content: ''; position: absolute; border-radius: 50%; background: inherit; }
+.cloud::before { width: 42%; aspect-ratio: 1; left: 14%; bottom: 25%; }
+.cloud::after  { width: 56%; aspect-ratio: 1; left: 36%; bottom: 10%; }
+@keyframes drift { from { transform: translateX(-60vw); } to { transform: translateX(130vw); } }
+
+.drop { top: -100px; width: 1px; height: var(--len);
+        background: linear-gradient(transparent, rgba(170,195,235,.55));
+        animation: fall var(--d) linear var(--delay) infinite; }
+@keyframes fall { to { transform: translateY(calc(100vh + 120px)); } }
+
+.flake { top: -10px; width: var(--s); height: var(--s); border-radius: 50%; background: rgba(255,255,255,.85);
+         animation: snow var(--d) linear var(--delay) infinite; }
+@keyframes snow { 50% { margin-left: 24px; } to { transform: translateY(105vh); } }
+
+.flash { inset: 0; background: #dfe8ff; opacity: 0; }
+
+/* ---------- Stage (glass card that dissolves while focusing) ---------- */
+.stage {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 2.5rem 3.25rem; border-radius: 32px;
+  background: var(--glass); border: 1px solid var(--edge);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 30px 80px -20px rgba(0,0,0,.45), inset 0 1px 0 var(--edge);
+  transition: background .8s, border-color .8s, box-shadow .8s, backdrop-filter .8s;
+}
+body[data-state=focus] .stage, body[data-state=break] .stage {
+  background: transparent; border-color: transparent; backdrop-filter: blur(0px);
+  box-shadow: 0 0 0 0 transparent, inset 0 0 0 transparent;
+}
+
+.mode { margin: 0 0 .5rem; font-size: 1rem; opacity: .7; transition: opacity .6s; }
+
+.clock {
+  font-family: var(--font-mono); font-weight: 200;
+  font-size: clamp(4rem, 15vw, 8rem); line-height: 1;
+  letter-spacing: -.04em; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 40px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: font-size 1s var(--ease), text-shadow 1s;
+}
+/* Focus / break: the timer expands to fill the centre. */
+body[data-state=focus] .clock, body[data-state=break] .clock {
+  font-size: clamp(5.5rem, 28vw, 17rem);
+  text-shadow: 0 0 90px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+body[data-state=focus] .mode, body[data-state=break] .mode { opacity: .5; }
+/* Paused: the clock breathes so it's obvious the session is on hold. */
+body[data-state=paused] .clock { animation: breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .45; } }
+
+.bar { width: min(360px, 70vw); height: 2px; margin-top: 1.5rem; background: var(--line); overflow: hidden;
+       border-radius: 2px; transition: width 1s var(--ease), height .6s; }
+.bar i { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 12px var(--accent);
+         transform: scaleX(0); transform-origin: left; transition: transform .3s linear; }
+body[data-state=focus] .bar, body[data-state=break] .bar { width: min(640px, 80vw); height: 3px; }
+
+/* Goal input: collapses smoothly (grid row 1fr -> 0fr) so the clock re-centres. */
+.goal-wrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .8s var(--ease), opacity .5s; }
+.goal-wrap > div { overflow: hidden; min-height: 0; }
+body[data-state=focus] .goal-wrap, body[data-state=break] .goal-wrap { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+.goal { display: block; width: min(360px, 80vw); margin-top: 1.5rem; padding: .5rem 0;
+        font: inherit; text-align: center; color: inherit;
+        background: none; border: 0; border-bottom: 1px solid var(--line); transition: border-color .3s; }
+.goal:focus { outline: none; border-bottom-color: var(--accent); }
+.goal::placeholder { color: inherit; opacity: .5; }
+
+.controls { display: flex; gap: .75rem; margin-top: 1.75rem; transition: opacity .6s; }
+body[data-state=focus] .controls, body[data-state=break] .controls { opacity: .4; }
+.controls:hover { opacity: 1 !important; }
+
+/* ---------- Buttons ---------- */
+button {
+  font: inherit; font-size: .95rem; color: var(--text); cursor: pointer;
+  padding: .6rem 1.4rem; background: var(--glass);
+  border: 1px solid var(--edge); border-radius: 999px;
+  transition: transform .2s var(--ease), box-shadow .25s, border-color .25s;
+}
+button:hover  { transform: translateY(-1px); border-color: var(--accent); }
+button:active { transform: scale(.97); }
+button.primary {
+  min-width: 6.5rem; color: var(--bg); border-color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, white), var(--accent));
+  box-shadow: 0 8px 24px -8px var(--accent), inset 0 1px 0 rgba(255,255,255,.35);
+}
+
+/* ---------- Corner widgets (glass pills) ---------- */
+.env, .audio {
+  position: fixed; z-index: 3; display: flex; align-items: center; gap: .75rem;
+  padding: .4rem .9rem; font-size: .875rem; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--edge); backdrop-filter: blur(14px);
+  transition: opacity .6s;
+}
+.env   { top: 1.25rem; right: 1.5rem; }
+.audio { bottom: 1.25rem; left: 1.5rem; }
+body[data-state=focus] :is(.env, .audio), body[data-state=break] :is(.env, .audio) { opacity: .35; }
+:is(.env, .audio):is(:hover, :focus-within) { opacity: 1 !important; }
+.env input { width: 6.5rem; padding: .2rem 0; text-align: right; font: inherit; color: inherit;
+             background: none; border: 0; border-bottom: 1px solid transparent; }
+.env input:is(:hover, :focus) { border-bottom-color: var(--line); outline: none; }
+.audio button { padding: .35rem .9rem; font-size: .85rem; }
+input[type=range] { width: 90px; accent-color: var(--accent); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+@media (max-width: 600px) {
+  .stage { padding: 2rem 1.25rem; }
+  .env, .audio { font-size: .8rem; padding: .35rem .7rem; }
+  .env { right: .75rem; top: .75rem; } .audio { left: .75rem; bottom: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+}

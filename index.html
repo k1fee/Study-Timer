@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F1220">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Deep Work">
+  <title>Deep Work</title>
+
+  <link rel="icon" type="image/png" href="favicon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@200;300&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<!-- theme.js swaps theme-*; app.js sets data-state (idle | focus | paused | break). -->
+<body class="theme-clear-night" data-state="idle">
+
+  <!-- Weather backdrop, painted by scene.js -->
+  <div id="scene" aria-hidden="true"></div>
+
+  <!-- Top right: environment widget -->
+  <aside class="env">
+    <span id="env-condition">Loading weather</span>
+    <input id="env-location" value="Kutaisi" aria-label="City" spellcheck="false">
+  </aside>
+
+  <!-- Center: Pomodoro timer -->
+  <main class="stage">
+    <p id="mode" class="mode">Focus</p>
+    <div id="clock" class="clock" role="timer">25:00</div>
+    <div class="bar"><i id="bar-fill"></i></div>
+    <!-- Collapses to nothing while a session runs -->
+    <div class="goal-wrap"><div>
+      <input id="goal" class="goal" placeholder="What are you working on?" maxlength="200" aria-label="Session goal">
+    </div></div>
+    <div class="controls">
+      <button id="btn-toggle" class="primary">Play</button>
+      <button id="btn-reset">Reset</button>
+    </div>
+  </main>
+
+  <!-- Bottom left: ambient audio -->
+  <section class="audio">
+    <button id="btn-audio">Ambient sound off</button>
+    <input id="vol" type="range" min="0" max="100" value="40" aria-label="Volume">
+  </section>
+
+  <!-- Scripts: order matters (modules first, app.js last) -->
+  <script src="timer.js"></script>
+  <script src="theme.js"></script>
+  <script src="audio.js"></script>
+  <script src="scene.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

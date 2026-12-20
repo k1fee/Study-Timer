@@ -1,8 +1,8 @@
-# Deep Work
+# Study Timer
 
 A calm, distraction-free Pomodoro timer that reacts to the weather outside. Start a session and the interface fades away until only the clock is left, with a live sky behind it and ambient sound underneath.
 
-No frameworks, no build step, no API keys. Just HTML, CSS and JavaScript.
+Just HTML, CSS and JavaScript.
 
 ## Features
 
